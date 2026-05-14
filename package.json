@@ -1,0 +1,35 @@
+{
+  "name": "ubnotes",
+  "version": "1.0.0",
+  "description": "A modern cross-device note-taking application with Firebase authentication and real-time synchronization",
+  "main": "index.js",
+  "scripts": {
+    "start": "electron .",
+    "dev": "electron . --dev",
+    "build": "echo 'Build process coming soon'",
+    "test": "echo \"Error: no test specified\" && exit 1"
+  },
+  "keywords": [
+    "electron",
+    "firebase",
+    "notes",
+    "authentication",
+    "cross-device",
+    "real-time"
+  ],
+  "author": "",
+  "license": "ISC",
+  "dependencies": {
+    "electron": "^37.1.0",
+    "firebase": "^11.9.1"
+  },
+  "devDependencies": {},
+  "repository": {
+    "type": "git",
+    "url": ""
+  },
+  "bugs": {
+    "url": ""
+  },
+  "homepage": ""
+}

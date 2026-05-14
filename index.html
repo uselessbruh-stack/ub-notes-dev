@@ -1,0 +1,1985 @@
+<!DOCTYPE html>
+<html lang="en">
+  <head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>UB Notes - Cross-Device Note Taking</title>
+    <link href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.0.0/css/all.min.css" rel="stylesheet">
+    <style>
+        * {
+            margin: 0;
+            padding: 0;
+            box-sizing: border-box;
+        }
+
+        body {
+            font-family: 'Segoe UI', Tahoma, Geneva, Verdana, sans-serif;
+            background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
+            min-height: 100vh;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            padding: 20px;
+        }
+
+        .container {
+            background: rgba(255, 255, 255, 0.95);
+            backdrop-filter: blur(10px);
+            border-radius: 20px;
+            box-shadow: 0 20px 40px rgba(0, 0, 0, 0.1);
+            padding: 40px;
+            width: 100%;
+            max-width: 400px;
+            position: relative;
+            overflow: hidden;
+            justify-content: center;
+            align-items: center;
+            gap: 50px;
+        }
+
+        .container::before {
+            content: '';
+            position: absolute;
+            top: 0;
+            left: 0;
+            right: 0;
+            height: 4px;
+            background: linear-gradient(90deg, #667eea, #764ba2);
+        }
+
+        .logo {
+            text-align: center;
+            margin-bottom: 30px;
+            justify-content: center;
+            align-items: center;
+            width: 80px;
+        }
+
+        .logo i {
+            font-size: 3rem;
+            color: #667eea;
+            margin-bottom: 10px;
+        }
+
+        .logo h1 {
+            color: #333;
+            font-size: 1.8rem;
+            font-weight: 600;
+            margin-bottom: 5px;
+        }
+
+        .logo p {
+            color: #666;
+            font-size: 0.9rem;
+        }
+
+        .form-container {
+            justify-content: center;
+            align-items: center;
+            width: 250px;
+        }
+
+        .form {
+            display: none;
+        }
+
+        .form.active {
+            display: block;
+        }
+
+        .form-group {
+            margin-bottom: 20px;
+            position: relative;
+        }
+
+        .form-group label {
+            display: block;
+            margin-bottom: 8px;
+            color: #333;
+            font-weight: 500;
+            font-size: 0.9rem;
+        }
+
+        .form-group input {
+            width: 100%;
+            padding: 12px 15px;
+            border: 2px solid #e1e5e9;
+            border-radius: 10px;
+            font-size: 1rem;
+            transition: all 0.3s ease;
+            background: #f8f9fa;
+        }
+
+        .form-group input:focus {
+            outline: none;
+            border-color: #667eea;
+            background: white;
+            box-shadow: 0 0 0 3px rgba(102, 126, 234, 0.1);
+        }
+
+        .form-group .input-icon {
+            position: absolute;
+            right: 15px;
+            top: 40px;
+            color: #999;
+            cursor: pointer;
+            transition: color 0.3s ease;
+        }
+
+        .form-group .input-icon:hover {
+            color: #667eea;
+        }
+
+        .btn {
+            width: 100%;
+            padding: 12px;
+            border: none;
+            border-radius: 10px;
+            font-size: 1rem;
+            font-weight: 600;
+            cursor: pointer;
+            transition: all 0.3s ease;
+            margin-bottom: 15px;
+        }
+
+        .btn-primary {
+            background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
+            color: white;
+        }
+
+        .btn-primary:hover {
+            transform: translateY(-2px);
+            box-shadow: 0 10px 20px rgba(102, 126, 234, 0.3);
+        }
+
+        .btn-secondary {
+            background: transparent;
+            color: #667eea;
+            border: 2px solid #667eea;
+        }
+
+        .btn-secondary:hover {
+            background: #667eea;
+            color: white;
+        }
+
+        .toggle-form {
+            text-align: center;
+            margin-top: 20px;
+        }
+
+        .toggle-form a {
+            color: #667eea;
+            text-decoration: none;
+            font-weight: 500;
+            cursor: pointer;
+        }
+
+        .toggle-form a:hover {
+            text-decoration: underline;
+        }
+
+        .error-message {
+            background: #fee;
+            color: #c33;
+            padding: 10px;
+            border-radius: 8px;
+            margin-bottom: 15px;
+            font-size: 0.9rem;
+            display: none;
+        }
+
+        .success-message {
+            background: #efe;
+            color: #363;
+            padding: 10px;
+            border-radius: 8px;
+            margin-bottom: 15px;
+            font-size: 0.9rem;
+            display: none;
+        }
+
+        .loading {
+            display: none;
+            text-align: center;
+            margin: 10px 0;
+        }
+
+        .spinner {
+            border: 2px solid #f3f3f3;
+            border-top: 2px solid #667eea;
+            border-radius: 50%;
+            width: 20px;
+            height: 20px;
+            animation: spin 1s linear infinite;
+            margin: 0 auto;
+        }
+
+        @keyframes spin {
+            0% { transform: rotate(0deg); }
+            100% { transform: rotate(360deg); }
+        }
+
+        .notes-app {
+            display: none;
+            width: 100vw;
+            height: 100vh;
+            background: #f8f9fa;
+            position: fixed;
+            top: 0;
+            left: 0;
+            overflow: hidden;
+        }
+
+        .notes-header {
+            background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
+            color: white;
+            padding: 20px;
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            height: 80px;
+            box-shadow: 0 2px 10px rgba(0, 0, 0, 0.1);
+            position: relative;
+        }
+
+        .header-btn {
+            background: rgba(255,255,255,0.15);
+            border: none;
+            color: white;
+            font-size: 1.3rem;
+            border-radius: 6px;
+            padding: 8px 12px;
+            cursor: pointer;
+            transition: background 0.2s;
+            margin-right: 10px;
+        }
+        .header-btn:hover {
+            background: rgba(255,255,255,0.3);
+        }
+
+        .header-left, .header-right {
+            display: flex;
+            align-items: center;
+        }
+
+        .side-panel {
+            position: absolute;
+            top: 80px;
+            left: 0;
+            width: 260px;
+            height: calc(100vh - 80px);
+            background: #fff;
+            border-right: 1.5px solid #e1e5e9;
+            box-shadow: 2px 0 10px rgba(102, 126, 234, 0.07);
+            z-index: 10;
+            display: none;
+            flex-direction: column;
+            animation: slideIn 0.2s;
+        }
+        .side-panel.active {
+            display: flex;
+        }
+        .side-panel.right {
+            left: auto;
+            right: 0;
+            border-right: none;
+            border-left: 1.5px solid #e1e5e9;
+            box-shadow: -2px 0 10px rgba(102, 126, 234, 0.07);
+            animation: slideInRight 0.2s;
+        }
+        .side-panel.right.active {
+            display: flex;
+        }
+        @keyframes slideIn {
+            from { transform: translateX(-40px); opacity: 0; }
+            to { transform: translateX(0); opacity: 1; }
+        }
+        @keyframes slideInRight {
+            from { transform: translateX(40px); opacity: 0; }
+            to { transform: translateX(0); opacity: 1; }
+        }
+        .side-panel-title {
+            font-weight: 600;
+            font-size: 1.1rem;
+            color: #333;
+            padding: 18px 20px 10px 20px;
+            border-bottom: 1px solid #e1e5e9;
+            background: #f8f9fa;
+            text-align: center;
+            justify-content: center;
+            align-items: center;
+        }
+        .notes-main-content {
+            margin-left: 0;
+            margin-right: 0;
+            transition: margin-left 0.2s, margin-right 0.2s;
+            height: 100%;
+        }
+        .side-panel.active ~ .notes-main-content {
+            margin-left: 260px;
+        }
+        .side-panel.right.active ~ .notes-main-content {
+            margin-right: 260px;
+        }
+
+        .notes-header h1 {
+            font-size: 1.5rem;
+        }
+
+        .user-info {
+            display: flex;
+            align-items: center;
+            gap: 10px;
+        }
+
+        .logout-btn {
+            background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
+            border: none;
+            color: white;
+            padding: 12px 15px;
+            border-radius: 8px;
+            cursor: pointer;
+            font-size: 1rem;
+            font-weight: 600;
+            transition: background 0.3s, box-shadow 0.3s;
+            box-shadow: 0 2px 8px rgba(102, 126, 234, 0.08);
+            margin-top: 10px;
+        }
+        .logout-btn:hover {
+            background: linear-gradient(135deg, #764ba2 0%, #667eea 100%);
+            box-shadow: 0 4px 16px rgba(102, 126, 234, 0.15);
+        }
+
+        #notesContent {
+            height: calc(100vh - 163px);
+            overflow-y: auto;
+            padding: 20px;
+            scrollbar-width: thin;
+            scrollbar-color: #764ba2 #f4f6fa;
+        }
+        #notesContent::-webkit-scrollbar {
+            width: 10px;
+            background: #f4f6fa;
+            border-radius: 8px;
+        }
+        #notesContent::-webkit-scrollbar-thumb {
+            background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
+            border-radius: 8px;
+            min-height: 40px;
+            box-shadow: 0 2px 8px rgba(102, 126, 234, 0.10);
+        }
+        #notesContent::-webkit-scrollbar-thumb:hover {
+            background: linear-gradient(135deg, #764ba2 0%, #667eea 100%);
+        }
+        .collections-site {
+            flex: 1;
+            overflow-y: auto;
+            padding: 10px 14px 10px 10px;
+            scrollbar-width: thin;
+            scrollbar-color: #764ba2 #f4f6fa;
+        }
+        .collections-site::-webkit-scrollbar {
+            width: 9px;
+            background: #f4f6fa;
+            border-radius: 8px;
+        }
+        .collections-site::-webkit-scrollbar-thumb {
+            background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
+            border-radius: 8px;
+            min-height: 40px;
+            box-shadow: 0 2px 8px rgba(102, 126, 234, 0.10);
+        }
+        .collections-site::-webkit-scrollbar-thumb:hover {
+            background: linear-gradient(135deg, #764ba2 0%, #667eea 100%);
+        }
+        .add-col-button {
+            padding: 20px;
+            border-top: 1px solid #e1e5e9;
+            background: linear-gradient(135deg, #f8f9fa 60%, #e9eafc 100%);
+            border-top-left-radius: 18px;
+            border-top-right-radius: 18px;
+            box-shadow: 0 -2px 12px rgba(102, 126, 234, 0.06);
+            display: flex;
+            justify-content: center;
+            align-items: center;
+        }
+        .add-col-button button {
+            background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
+            color: #fff;
+            border: none;
+            border-radius: 8px;
+            padding: 12px 28px;
+            font-size: 1rem;
+            font-weight: 600;
+            box-shadow: 0 2px 8px rgba(102, 126, 234, 0.10);
+            cursor: pointer;
+            transition: background 0.2s, box-shadow 0.2s, transform 0.1s;
+            outline: none;
+        }
+        .add-col-button button:hover {
+            background: linear-gradient(135deg, #764ba2 0%, #667eea 100%);
+            box-shadow: 0 4px 16px rgba(102, 126, 234, 0.18);
+            transform: translateY(-2px) scale(1.04);
+        }
+
+        .add-col-modal-overlay {
+            position: fixed;
+            top: 0;
+            left: 0;
+            width: 100vw;
+            height: 100vh;
+            background: rgba(30, 34, 60, 0.32);
+            z-index: 1000;
+            display: none;
+            align-items: center;
+            justify-content: center;
+        }
+        .add-col-modal-overlay.active {
+            display: flex;
+        }
+        .add-col-modal {
+            background: #fff;
+            border-radius: 16px;
+            box-shadow: 0 8px 32px rgba(102, 126, 234, 0.18);
+            padding: 32px 28px 22px 28px;
+            min-width: 320px;
+            max-width: 90vw;
+            display: flex;
+            flex-direction: column;
+            align-items: stretch;
+            animation: fadeInModal 0.18s;
+        }
+        @keyframes fadeInModal {
+            from { opacity: 0; transform: scale(0.97); }
+            to { opacity: 1; transform: scale(1); }
+        }
+        .add-col-modal input {
+            width: 100%;
+            padding: 12px;
+            border-radius: 8px;
+            border: 1.5px solid #e1e5e9;
+            font-size: 1.08rem;
+            margin-bottom: 14px;
+        }
+        .add-col-modal .modal-btn-row {
+            display: flex;
+            gap: 10px;
+        }
+        .add-col-modal button {
+            flex: 1;
+            background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
+            color: #fff;
+            border: none;
+            border-radius: 8px;
+            padding: 10px 0;
+            font-weight: 600;
+            font-size: 1rem;
+            cursor: pointer;
+            transition: background 0.2s, box-shadow 0.2s, transform 0.1s;
+        }
+        .add-col-modal button.cancel {
+            background: #eee;
+            color: #333;
+        }
+        .add-col-modal button:hover:not(.cancel) {
+            background: linear-gradient(135deg, #764ba2 0%, #667eea 100%);
+            box-shadow: 0 4px 16px rgba(102, 126, 234, 0.18);
+            transform: translateY(-2px) scale(1.04);
+        }
+
+        .collection-item {
+            padding: 10px 18px;
+            margin: 8px 0;
+            background: #f0f3ff;
+            border-radius: 7px;
+            font-weight: 500;
+            color: #333;
+            cursor: pointer;
+            box-shadow: 0 1px 4px rgba(102, 126, 234, 0.04);
+            transition: background 0.18s, color 0.18s, box-shadow 0.18s, transform 0.08s;
+            border: 1.5px solid transparent;
+            user-select: none;
+            position: relative;
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+        }
+        .collection-item:hover {
+            background: linear-gradient(135deg, #e9eafc 0%, #d1d8fa 100%);
+            color: #4b3fa7;
+            box-shadow: 0 2px 8px rgba(102, 126, 234, 0.10);
+            transform: translateY(-2px) scale(1.03);
+        }
+        .collection-item:active {
+            background: linear-gradient(135deg, #d1d8fa 0%, #b3b8e6 100%);
+            color: #333;
+            box-shadow: 0 1px 2px rgba(102, 126, 234, 0.08);
+            transform: scale(0.98);
+        }
+        .collection-item.selected, .collection-item.active {
+            background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
+            color: #fff;
+            border: 1.5px solid #667eea;
+            box-shadow: 0 4px 16px rgba(102, 126, 234, 0.13);
+        }
+        .collection-menu-btn {
+            height: 40px;
+            width: 40px;
+            justify-content: center;
+            align-items: center;
+            background: none;
+            border: none;
+            color: inherit;
+            font-size: 1.2rem;
+            cursor: pointer;
+            transition: background 0.2s;
+            opacity: 0.7;
+            margin-left: 8px;
+            border-radius: 50%;
+        }
+        .collection-menu-btn:hover {
+            background: rgba(255, 255, 255, 0.2);
+            opacity: 1;
+        }
+        .collection-item:hover .collection-menu-btn {
+            opacity: 1;
+        }
+        .collection-item.selected .collection-menu-btn {
+            opacity: 0.9;
+        }
+        .collection-item.selected .collection-menu-btn:hover {
+            background: rgba(255, 255, 255, 0.3);
+        }
+
+        .collection-header-badge {
+            display: inline-block;
+            background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
+            color: #fff;
+            font-weight: 600;
+            font-size: 1.08rem;
+            padding: 6px 18px;
+            border-radius: 18px;
+            margin-left: 12px;
+            box-shadow: 0 2px 8px rgba(102, 126, 234, 0.10);
+            letter-spacing: 0.01em;
+            transition: background 0.2s, box-shadow 0.2s;
+            border: 1.5px solid #667eea;
+        }
+
+        .add-note-modal-overlay {
+            position: fixed;
+            top: 0;
+            left: 0;
+            width: 100vw;
+            height: 100vh;
+            background: rgba(30, 34, 60, 0.32);
+            z-index: 1100;
+            display: none;
+            align-items: center;
+            justify-content: center;
+        }
+        .add-note-modal-overlay.active {
+            display: flex;
+        }
+        .add-note-modal {
+            background: #fff;
+            border-radius: 16px;
+            box-shadow: 0 8px 32px rgba(102, 126, 234, 0.18);
+            padding: 48px 40px 32px 40px;
+            min-width: 480px;
+            max-width: 98vw;
+            display: flex;
+            flex-direction: column;
+            align-items: stretch;
+            animation: fadeInModal 0.18s;
+            font-size: 1rem;
+        }
+        .add-note-modal input[type="text"] {
+            width: 100%;
+            padding: 14px 12px;
+            border-radius: 10px;
+            border: 1.5px solid #e1e5e9;
+            font-size: 1.05rem;
+            margin-bottom: 14px;
+            font-weight: 500;
+        }
+        .add-note-modal textarea {
+            width: 100%;
+            min-height: 140px;
+            padding: 14px 12px;
+            border-radius: 10px;
+            border: 1.5px solid #e1e5e9;
+            font-size: 1.02rem;
+            margin-bottom: 14px;
+            resize: vertical;
+            font-family: inherit;
+            font-weight: 400;
+            scrollbar-width: thin;
+            scrollbar-color: #764ba2 #f4f6fa;
+        }
+        .add-note-modal textarea::-webkit-scrollbar {
+            width: 8px;
+            background: #f4f6fa;
+            border-radius: 8px;
+        }
+        .add-note-modal textarea::-webkit-scrollbar-thumb {
+            background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
+            border-radius: 8px;
+            min-height: 40px;
+            box-shadow: 0 2px 8px rgba(102, 126, 234, 0.10);
+        }
+        .add-note-modal textarea::-webkit-scrollbar-thumb:hover {
+            background: linear-gradient(135deg, #764ba2 0%, #667eea 100%);
+        }
+        .add-note-modal .modal-btn-row {
+            display: flex;
+            gap: 10px;
+        }
+        .add-note-modal button {
+            flex: 1;
+            background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
+            color: #fff;
+            border: none;
+            border-radius: 8px;
+            padding: 10px 0;
+            font-weight: 600;
+            font-size: 1rem;
+            cursor: pointer;
+            transition: background 0.2s, box-shadow 0.2s, transform 0.1s;
+        }
+        .add-note-modal button.cancel {
+            background: #eee;
+            color: #333;
+        }
+        .add-note-modal button:hover:not(.cancel) {
+            background: linear-gradient(135deg, #764ba2 0%, #667eea 100%);
+            box-shadow: 0 4px 16px rgba(102, 126, 234, 0.18);
+            transform: translateY(-2px) scale(1.04);
+        }
+        .add-note-modal .checkbox-row {
+            display: flex;
+            align-items: center;
+            gap: 8px;
+            margin-bottom: 14px;
+            font-size: 1rem;
+            color: #555;
+        }
+
+        /* New Unified Note Card Style */
+        .note-card {
+            background: #ffffff;
+            border-radius: 12px;
+            border: 1px solid #e8eaf1;
+            box-shadow: 0 4px 12px rgba(102, 126, 234, 0.08);
+            margin-bottom: 18px;
+            padding: 24px;
+            transition: box-shadow 0.2s, transform 0.2s;
+            text-align: left;
+            position: relative; /* For checkbox positioning */
+        }
+        .note-card:hover {
+            box-shadow: 0 8px 24px rgba(102, 126, 234, 0.12);
+            transform: translateY(-2px);
+        }
+        .note-card .note-title {
+            font-size: 1.2rem;
+            font-weight: 600;
+            color: #333;
+            margin-bottom: 12px;
+            word-break: break-word;
+        }
+        .note-card.title-only .note-title {
+            margin-bottom: 0;
+        }
+        .note-card .note-description {
+            font-size: 1rem;
+            color: #555;
+            line-height: 1.6;
+            word-break: break-word;
+        }
+
+        .notes-grid {
+            column-count: 1;
+            column-gap: 18px;
+            max-width: 1100px;
+            margin: 40px auto 0 auto;
+            padding: 0 12px;
+        }
+        @media (min-width: 900px) {
+            .notes-grid {
+                column-count: 2;
+            }
+        }
+        .note-card {
+            display: block;
+            width: 100%;
+            margin-bottom: 18px;
+            break-inside: avoid;
+        }
+        .add-new-note-btn {
+            height: 83px;
+            background: linear-gradient(135deg, #f8f9fa 60%, #e9eafc 100%);
+            display: flex;
+            justify-content: center;
+            align-items: center;
+            gap: 18px;
+            border-top-left-radius: 18px;
+            border-top-right-radius: 18px;
+            box-shadow: 0 -2px 12px rgba(102, 126, 234, 0.06);
+            margin-top: 10px;
+        }
+        .add-new-note-btn button {
+            display: flex;
+            align-items: center;
+            gap: 8px;
+            background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
+            color: #fff;
+            border: none;
+            border-radius: 8px;
+            padding: 12px 22px;
+            font-size: 1rem;
+            font-weight: 600;
+            box-shadow: 0 2px 8px rgba(102, 126, 234, 0.10);
+            cursor: pointer;
+            transition: background 0.2s, box-shadow 0.2s, transform 0.1s;
+            outline: none;
+        }
+        .add-new-note-btn button:hover {
+            background: linear-gradient(135deg, #764ba2 0%, #667eea 100%);
+            box-shadow: 0 4px 16px rgba(102, 126, 234, 0.18);
+            transform: translateY(-2px) scale(1.04);
+        }
+        .add-new-note-btn button.select {
+            background: linear-gradient(135deg, #e9eafc 60%, #d1d8fa 100%);
+            color: #4b3fa7;
+            border: 1.5px solid #b3b8e6;
+        }
+        .add-new-note-btn button.select:hover {
+            background: linear-gradient(135deg, #d1d8fa 0%, #b3b8e6 100%);
+            color: #5a3ec8;
+        }
+        .add-new-note-btn button.delete {
+            background: linear-gradient(135deg, #ff6a6a 0%, #c33 100%);
+            color: #fff;
+            border: none;
+        }
+        .add-new-note-btn button.delete:hover {
+            background: linear-gradient(135deg, #c33 0%, #ff6a6a 100%);
+        }
+        .add-new-note-btn button.delete:disabled {
+            opacity: 0.5;
+            cursor: not-allowed;
+            filter: grayscale(0.5);
+        }
+        /* Use container queries for .add-new-note-btn if supported */
+        @container (max-width: 500px) {
+            .add-new-note-btn button span {
+                display: none;
+            }
+            .add-new-note-btn {
+                gap: 8px;
+            }
+            .add-new-note-btn button {
+                padding: 12px 12px;
+                min-width: 44px;
+                justify-content: center;
+            }
+        }
+        /* Fallback for browsers without container queries */
+        @media (max-width: 500px) {
+            .add-new-note-btn button span {
+                display: none;
+            }
+            .add-new-note-btn {
+                gap: 8px;
+            }
+            .add-new-note-btn button {
+                padding: 12px 12px;
+                min-width: 44px;
+                justify-content: center;
+            }
+        }
+        /* Note selection mode styles */
+        .note-select-checkbox {
+            position: absolute;
+            top: 16px;
+            left: 16px;
+            z-index: 2;
+            width: 22px;
+            height: 22px;
+            accent-color: #667eea;
+            box-shadow: 0 1px 4px rgba(102,126,234,0.10);
+        }
+        .note-card {
+            position: relative;
+        }
+        /* Delete confirmation modal styles */
+        .delete-modal-overlay {
+            position: fixed;
+            top: 0; left: 0; width: 100vw; height: 100vh;
+            background: rgba(30, 34, 60, 0.32);
+            z-index: 2000;
+            display: none;
+            align-items: center;
+            justify-content: center;
+        }
+        .delete-modal-overlay.active {
+            display: flex;
+        }
+        .delete-modal {
+            background: #fff;
+            border-radius: 16px;
+            box-shadow: 0 8px 32px rgba(102, 126, 234, 0.18);
+            padding: 32px 28px 22px 28px;
+            min-width: 320px;
+            max-width: 90vw;
+            display: flex;
+            flex-direction: column;
+            align-items: stretch;
+            animation: fadeInModal 0.18s;
+        }
+        .delete-modal .modal-btn-row {
+            display: flex;
+            gap: 10px;
+            margin-top: 18px;
+        }
+        .delete-modal button {
+            flex: 1;
+            background: linear-gradient(135deg, #ff6a6a 0%, #c33 100%);
+            color: #fff;
+            border: none;
+            border-radius: 8px;
+            padding: 10px 0;
+            font-weight: 600;
+            font-size: 1rem;
+            cursor: pointer;
+            transition: background 0.2s, box-shadow 0.2s, transform 0.1s;
+        }
+        .delete-modal button.cancel {
+            background: #eee;
+            color: #333;
+        }
+        .delete-modal button:hover:not(.cancel) {
+            background: linear-gradient(135deg, #c33 0%, #ff6a6a 100%);
+            box-shadow: 0 4px 16px rgba(255, 106, 106, 0.18);
+            transform: translateY(-2px) scale(1.04);
+        }
+        .add-new-note-btn button.select:disabled {
+            opacity: 0.5;
+            cursor: not-allowed;
+            filter: grayscale(0.5);
+        }
+        .collection-menu-overlay {
+            position: fixed;
+            top: 0; left: 0; width: 100vw; height: 100vh;
+            background: rgba(30, 34, 60, 0.32);
+            z-index: 2000;
+            display: none;
+            align-items: center;
+            justify-content: center;
+            backdrop-filter: blur(8px);
+            animation: fadeInOverlay 0.2s ease-out;
+        }
+        .collection-menu-overlay.active {
+            display: flex;
+        }
+        .collection-menu {
+            background: #fff;
+            border-radius: 16px;
+            box-shadow: 0 8px 32px rgba(102, 126, 234, 0.18);
+            padding: 0;
+            min-width: 280px;
+            max-width: 90vw;
+            display: flex;
+            flex-direction: column;
+            align-items: stretch;
+            animation: slideInModal 0.3s ease-out;
+            overflow: hidden;
+            border: 1px solid rgba(102, 126, 234, 0.1);
+        }
+        .collection-menu-header {
+            background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
+            color: white;
+            padding: 20px 24px 16px 24px;
+            text-align: center;
+            font-weight: 600;
+            font-size: 1.1rem;
+            position: relative;
+            overflow: hidden;
+        }
+        .collection-menu-header::before {
+            content: '';
+            position: absolute;
+            top: 0; left: 0; right: 0; bottom: 0;
+            background: linear-gradient(45deg, transparent 30%, rgba(255,255,255,0.1) 50%, transparent 70%);
+            animation: shimmer 2s infinite;
+        }
+        .collection-menu-options {
+            padding: 8px 0;
+        }
+        .collection-menu-option {
+            display: flex;
+            align-items: center;
+            gap: 12px;
+            padding: 16px 24px;
+            cursor: pointer;
+            transition: all 0.2s ease;
+            color: #333;
+            text-decoration: none;
+            border: none;
+            background: none;
+            width: 100%;
+            text-align: left;
+            font-size: 1rem;
+            position: relative;
+            overflow: hidden;
+        }
+        .collection-menu-option::before {
+            content: '';
+            position: absolute;
+            top: 0; left: -100%; width: 100%; height: 100%;
+            background: linear-gradient(90deg, transparent, rgba(102, 126, 234, 0.05), transparent);
+            transition: left 0.5s ease;
+        }
+        .collection-menu-option:hover::before {
+            left: 100%;
+        }
+        .collection-menu-option:hover {
+            background: #f8f9fa;
+            transform: translateX(4px);
+        }
+        .collection-menu-option.rename {
+            color: #667eea;
+        }
+        .collection-menu-option.rename:hover {
+            background: rgba(102, 126, 234, 0.08);
+            color: #5a6fd8;
+        }
+        .collection-menu-option.delete {
+            color: #c33;
+        }
+        .collection-menu-option.delete:hover {
+            background: rgba(204, 51, 51, 0.08);
+            color: #b02a2a;
+        }
+        .collection-menu-option i {
+            width: 18px;
+            text-align: center;
+            font-size: 1.1rem;
+            transition: transform 0.2s ease;
+        }
+        .collection-menu-option:hover i {
+            transform: scale(1.1);
+        }
+        .collection-menu-option span {
+            font-weight: 500;
+            transition: transform 0.2s ease;
+        }
+        .collection-menu-option:hover span {
+            transform: translateX(2px);
+        }
+        
+        /* Animations */
+        @keyframes fadeInOverlay {
+            from { opacity: 0; }
+            to { opacity: 1; }
+        }
+        @keyframes slideInModal {
+            from { 
+                opacity: 0; 
+                transform: scale(0.9) translateY(-20px);
+            }
+            to { 
+                opacity: 1; 
+                transform: scale(1) translateY(0);
+            }
+        }
+        @keyframes shimmer {
+            0% { transform: translateX(-100%); }
+            100% { transform: translateX(100%); }
+        }
+        
+        /* Responsive design */
+        @media (max-width: 480px) {
+            .collection-menu {
+                min-width: 260px;
+                margin: 20px;
+            }
+            .collection-menu-header {
+                padding: 18px 20px 14px 20px;
+                font-size: 1rem;
+            }
+            .collection-menu-option {
+                padding: 14px 20px;
+                font-size: 0.95rem;
+            }
+        }
+    </style>
+  </head>
+  <body>
+    <!-- Login/Signup Container -->
+    <div class="container" id="authContainer">
+        <div class="logo">
+            <i class="fas fa-sticky-note"></i>
+            <h1>UB Notes</h1>
+            <p>Your notes, everywhere you go</p>
+        </div>
+
+        <div class="form-container">
+            <!-- Login Form -->
+            <form class="form active" id="loginForm">
+                <div class="error-message" id="loginError"></div>
+                <div class="success-message" id="loginSuccess"></div>
+                
+                <div class="form-group">
+                    <label for="loginEmail">Email</label>
+                    <input type="email" id="loginEmail" required>
+                </div>
+                
+                <div class="form-group">
+                    <label for="loginPassword">Password</label>
+                    <input type="password" id="loginPassword" required>
+                    <i class="fas fa-eye input-icon" onclick="togglePassword('loginPassword')"></i>
+                </div>
+                
+                <button type="submit" class="btn btn-primary">
+                    <span>Sign In</span>
+                    <div class="loading">
+                        <div class="spinner"></div>
+                    </div>
+                </button>
+                
+                <div class="toggle-form">
+                    <span>Don't have an account? </span>
+                    <a onclick="toggleForm('signup')">Sign Up</a>
+                </div>
+            </form>
+
+            <!-- Signup Form -->
+            <form class="form" id="signupForm">
+                <div class="error-message" id="signupError"></div>
+                <div class="success-message" id="signupSuccess"></div>
+                
+                <div class="form-group">
+                    <label for="signupName">Full Name</label>
+                    <input type="text" id="signupName" required>
+                </div>
+                
+                <div class="form-group">
+                    <label for="signupEmail">Email</label>
+                    <input type="email" id="signupEmail" required>
+                </div>
+                
+                <div class="form-group">
+                    <label for="signupPassword">Password</label>
+                    <input type="password" id="signupPassword" required>
+                    <i class="fas fa-eye input-icon" onclick="togglePassword('signupPassword')"></i>
+                </div>
+                
+                <div class="form-group">
+                    <label for="confirmPassword">Confirm Password</label>
+                    <input type="password" id="confirmPassword" required>
+                    <i class="fas fa-eye input-icon" onclick="togglePassword('confirmPassword')"></i>
+                </div>
+                
+                <button type="submit" class="btn btn-primary">
+                    <span>Create Account</span>
+                    <div class="loading">
+                        <div class="spinner"></div>
+                    </div>
+                </button>
+                
+                <div class="toggle-form">
+                    <span>Already have an account? </span>
+                    <a onclick="toggleForm('login')">Sign In</a>
+                </div>
+            </form>
+        </div>
+    </div>
+
+    <!-- Notes App (Hidden initially) -->
+    <div class="notes-app" id="notesApp">
+        <div class="notes-header">
+            <div class="header-left">
+                <button class="header-btn" id="openPanelBtn" title="Open panel"><i class="fas fa-bars"></i></button>
+                <h1 style="margin: 0 0 0 8px;"><i class="fas fa-sticky-note"></i> UB Notes</h1>
+            </div>
+            <div class="user-info">
+                <span id="userName">Welcome, User</span>
+            </div>
+            <div class="header-right">
+                <button class="header-btn" id="rightHeaderBtn" title="Settings"><i class="fas fa-cog"></i></button>
+            </div>
+        </div>
+        <div class="side-panel" id="sidePanel">
+            <div class="side-panel-title">Collection</div>
+            <div class="collections-site" id="collectionsList"></div>
+            <div class="add-col-button"><button id="addColBtn">Add Collection</button></div>
+        </div>
+        <div class="add-col-modal-overlay" id="addColModalOverlay">
+            <div class="add-col-modal" id="addColModal" tabindex="-1">
+                <input type="text" id="newCollectionName" placeholder="Collection name">
+                <div class="modal-btn-row">
+                    <button id="confirmAddColBtn">Add</button>
+                    <button class="cancel" id="cancelAddColBtn">Cancel</button>
+                </div>
+            </div>
+        </div>
+        <div class="side-panel right" id="settingsPanel">
+            <div class="side-panel-title">Settings</div>
+            <div id="settingsUserInfo" style="padding: 20px 20px 10px 20px; border-bottom: 1px solid #e1e5e9; background: #f8f9fa;">
+                <div style="font-weight: 600; font-size: 1.1rem; margin-bottom: 2px;" id="settingsFullName">Full Name</div>
+                <div style="color: #666; font-size: 0.97rem;" id="settingsEmail">user@email.com</div>
+            </div>
+            <div style="padding: 20px;">
+                <button class="logout-btn" style="width: 100%;" onclick="signOut()">
+                    <i class="fas fa-sign-out-alt"></i> Logout
+                </button>
+            </div>
+        </div>
+        <div class="notes-main-content" id="mainContent">
+            <div id="notesContent">
+                <!-- Notes content will be loaded here -->
+            </div>
+            <div class="add-new-note-btn" id="addNewNoteBtnBar" style="container-type: inline-size; display: none;">
+                <button id="addNoteBtnBarAdd" title="Add new note"><i class="fas fa-plus"></i> <span>Add new note</span></button>
+                <button id="addNoteBtnBarSelect" class="select" title="Select note"><i class="fas fa-check-square"></i> <span>Select note</span></button>
+                <button id="addNoteBtnBarDelete" class="delete" title="Delete selected"><i class="fas fa-trash"></i> <span>Delete</span></button>
+            </div>
+        </div>
+    </div>
+
+    <!-- Collection Menu Modal -->
+    <div class="collection-menu-overlay" id="collectionMenuOverlay">
+        <div class="collection-menu" id="collectionMenu" tabindex="-1">
+            <div class="collection-menu-header" id="collectionMenuHeader">
+                Collection Name
+            </div>
+            <div class="collection-menu-options">
+                <button class="collection-menu-option rename" id="renameCollectionBtn">
+                    <i class="fas fa-edit"></i>
+                    Rename collection
+                </button>
+                <button class="collection-menu-option delete" id="deleteCollectionBtn">
+                    <i class="fas fa-trash"></i>
+                    Delete collection
+                </button>
+            </div>
+        </div>
+    </div>
+
+    <!-- Firebase SDK -->
+    <script type="module" src="auth.js"></script>
+    <script type="module">
+        import { getAuth } from 'https://www.gstatic.com/firebasejs/11.9.1/firebase-auth.js';
+        import { getFirestore, doc, updateDoc, arrayUnion, getDoc, collection, addDoc, serverTimestamp, getDocs } from 'https://www.gstatic.com/firebasejs/11.9.1/firebase-firestore.js';
+        import { firebaseConfig } from './firebase-config.js';
+        import { initializeApp } from 'https://www.gstatic.com/firebasejs/11.9.1/firebase-app.js';
+
+        const app = initializeApp(firebaseConfig);
+        const db = getFirestore(app);
+        const auth = getAuth(app);
+
+        const addColBtn = document.getElementById('addColBtn');
+        const addColModalOverlay = document.getElementById('addColModalOverlay');
+        const addColModal = document.getElementById('addColModal');
+        const confirmAddColBtn = document.getElementById('confirmAddColBtn');
+        const cancelAddColBtn = document.getElementById('cancelAddColBtn');
+        const newCollectionName = document.getElementById('newCollectionName');
+        const collectionsList = document.getElementById('collectionsList');
+
+        let currentUserId = null;
+
+        auth.onAuthStateChanged(async (user) => {
+            if (user) {
+                currentUserId = user.uid;
+                window.currentUserId = user.uid;
+                await renderCollections();
+            }
+        });
+
+        addColBtn.onclick = () => {
+            addColModalOverlay.classList.add('active');
+            newCollectionName.value = '';
+            setTimeout(() => newCollectionName.focus(), 100);
+        };
+        cancelAddColBtn.onclick = closeAddColModal;
+        function closeAddColModal() {
+            addColModalOverlay.classList.remove('active');
+            newCollectionName.value = '';
+        }
+        confirmAddColBtn.onclick = async () => {
+            const name = newCollectionName.value.trim();
+            if (!name || !currentUserId) return;
+            // 1. Add to ubnotesusercollections
+            const colRef = await addDoc(collection(db, 'ubnotesusercollections'), {
+                collectionName: name,
+                createdTime: serverTimestamp(),
+                lastUpdated: serverTimestamp(),
+                owner: currentUserId
+            });
+            // 2. Update user's personalCollections
+            const userDocRef = doc(db, 'ubnotesuser', currentUserId);
+            await updateDoc(userDocRef, {
+                personalCollections: arrayUnion(colRef.id)
+            });
+            closeAddColModal();
+            await renderCollections();
+
+            // Automatically click the new collection to make it active
+            const newCollectionElement = document.querySelector(`.collection-item[data-id="${colRef.id}"]`);
+            if (newCollectionElement) {
+                newCollectionElement.click();
+            }
+        };
+        // Close modal if click outside
+        addColModalOverlay.addEventListener('mousedown', (e) => {
+            if (e.target === addColModalOverlay) closeAddColModal();
+        });
+        // Optional: close on Escape key
+        addColModal.addEventListener('keydown', (e) => {
+            if (e.key === 'Escape') closeAddColModal();
+        });
+        // Add collection on Enter key
+        newCollectionName.addEventListener('keydown', (e) => {
+            if (e.key === 'Enter') {
+                e.preventDefault();
+                confirmAddColBtn.click();
+            }
+        });
+
+        async function renderCollections(selectedId = null) {
+            collectionsList.innerHTML = '';
+            const notesContent = document.getElementById('notesContent');
+            if (!currentUserId) return;
+            const userDoc = await getDoc(doc(db, 'ubnotesuser', currentUserId));
+            if (!userDoc.exists() || !userDoc.data().personalCollections || userDoc.data().personalCollections.length === 0) {
+                // Open the left panel if no collections, and close the right panel
+                sidePanel.classList.add('active');
+                settingsPanel.classList.remove('active');
+                adjustMainContentMargin();
+                // Show welcome message in notes area
+                if (notesContent) {
+                    notesContent.innerHTML = `
+                        <div style="text-align:center; margin-top: 80px;">
+                            <h2 style="font-size:2rem; color:#667eea; font-weight:700; margin-bottom:12px;">Welcome to UB Notes!</h2>
+                            <p style="font-size:1.1rem; color:#555; margin-bottom:24px;">Start by creating your first collection to organize your notes across devices.</p>
+                            <button id='mainAddColBtn' style="background: linear-gradient(135deg, #667eea 0%, #764ba2 100%); color: #fff; border: none; border-radius: 8px; padding: 12px 32px; font-size: 1.1rem; font-weight: 600; cursor: pointer; box-shadow: 0 2px 8px rgba(102, 126, 234, 0.10);">Create Collection</button>
+                        </div>
+                    `;
+                    // Add click handler to open modal from main area
+                    const mainAddColBtn = document.getElementById('mainAddColBtn');
+                    if (mainAddColBtn) {
+                        mainAddColBtn.onclick = () => {
+                            addColModalOverlay.classList.add('active');
+                            newCollectionName.value = '';
+                            setTimeout(() => newCollectionName.focus(), 100);
+                        };
+                    }
+                }
+                document.getElementById('addNewNoteBtnBar').style.display = 'none';
+                return;
+            }
+            const ids = userDoc.data().personalCollections.slice().reverse();
+            let html = '';
+            let collectionNames = {};
+            for (const id of ids) {
+                const colDoc = await getDoc(doc(db, 'ubnotesusercollections', id));
+                if (colDoc.exists()) {
+                    const data = colDoc.data();
+                    collectionNames[id] = data.collectionName;
+                    html += `<div class="collection-item${selectedId === id ? ' selected' : ''}" data-id="${id}">
+                        <span>${data.collectionName}</span>
+                        <button class="collection-menu-btn" title="Collection options" onclick="openCollectionMenu('${id}', '${data.collectionName}')">
+                            <i class="fas fa-ellipsis-v"></i>
+                        </button>
+                    </div>`;
+                }
+            }
+            collectionsList.innerHTML = html || '<div style="color:#aaa;text-align:center;margin-top:20px;">No collections yet</div>';
+            // Add click event for selection
+            let anySelected = false;
+            Array.from(collectionsList.getElementsByClassName('collection-item')).forEach(item => {
+                if (item.classList.contains('selected')) anySelected = true;
+                item.onclick = async function(e) {
+                    // Don't trigger selection if clicking the menu button
+                    if (e.target.closest('.collection-menu-btn')) return;
+                    
+                    Array.from(collectionsList.getElementsByClassName('collection-item')).forEach(i => i.classList.remove('selected'));
+                    this.classList.add('selected');
+                    // Show collection name in header with style
+                    const userName = document.getElementById('userName');
+                    userName.innerHTML = `<span class='collection-header-badge'>${this.querySelector('span').textContent}</span>`;
+                    // Clear any welcome message timeout so collection name stays
+                    if (window.welcomeTimeout) clearTimeout(window.welcomeTimeout);
+                    // Show notes for this collection
+                    const notesContent = document.getElementById('notesContent');
+                    const collectionId = this.getAttribute('data-id');
+                    if (!collectionId || !notesContent) return;
+                    // Show the add-new-note-btn bar
+                    document.getElementById('addNewNoteBtnBar').style.display = 'flex';
+                    const selectNoteBtn = document.getElementById('addNoteBtnBarSelect');
+                    // Fetch notes from Firestore
+                    try {
+                        const { getFirestore, doc, getDoc } = await import('https://www.gstatic.com/firebasejs/11.9.1/firebase-firestore.js');
+                        const db = getFirestore();
+                        const colRef = doc(db, 'ubnotesusercollections', collectionId);
+                        const colDoc = await getDoc(colRef);
+                        if (!colDoc.exists()) {
+                            notesContent.innerHTML = `<div style='text-align:center; margin-top: 80px; color:#aaa;'>No notes found.</div>`;
+                            if (selectNoteBtn) selectNoteBtn.disabled = true;
+                            return;
+                        }
+                        const data = colDoc.data();
+                        const noteTitles = data.noteTitles || {};
+                        const noteDescriptions = data.noteDescription || {};
+                        const noteIds = Object.keys(noteTitles);
+                        if (noteIds.length === 0) {
+                            notesContent.innerHTML = `
+                                <div style="text-align:center; margin-top: 80px;">
+                                    <h2 style="font-size:1.5rem; color:#667eea; font-weight:700; margin-bottom:12px;">This collection has no notes yet.</h2>
+                                    <p style="font-size:1.08rem; color:#555; margin-bottom:24px;">Add a note with a title to get started.</p>
+                                    <button id='mainAddNoteBtn' style="background: linear-gradient(135deg, #667eea 0%, #764ba2 100%); color: #fff; border: none; border-radius: 8px; padding: 12px 32px; font-size: 1.1rem; font-weight: 600; cursor: pointer; box-shadow: 0 2px 8px rgba(102, 126, 234, 0.10);">Add Note</button>
+                                </div>
+                            `;
+                            if (selectNoteBtn) selectNoteBtn.disabled = true;
+                            return;
+                        }
+
+                        if (selectNoteBtn) selectNoteBtn.disabled = false;
+                        // Show notes
+                        let html = '<div class="notes-grid">';
+                        noteIds.reverse().forEach(noteId => {
+                            const title = noteTitles[noteId];
+                            const desc = noteDescriptions[noteId];
+                            if (desc && desc.trim()) {
+                                html += `<div class="note-card" data-note-id="${noteId}">
+                                    <div class="note-title">${title}</div>
+                                    <p class="note-description">${desc}</p>
+                                </div>`;
+                            } else {
+                                html += `<div class="note-card title-only" data-note-id="${noteId}">
+                                    <div class="note-title">${title}</div>
+                                </div>`;
+                            }
+                        });
+                        html += '</div>';
+                        notesContent.innerHTML = html;
+                    } catch (err) {
+                        notesContent.innerHTML = `<div style='text-align:center; margin-top: 80px; color:#c33;'>Failed to load notes: ${err.message}</div>`;
+                    }
+                };
+            });
+            // If no collection is selected, show welcome back message
+            if (!anySelected && notesContent) {
+                notesContent.innerHTML = `
+                    <div style="text-align:center; margin-top: 80px;">
+                        <h2 style="font-size:2rem; color:#667eea; font-weight:700; margin-bottom:12px;">Welcome back!</h2>
+                        <p style="font-size:1.1rem; color:#555; margin-bottom:24px;">Select a collection from the left panel to view your notes.</p>
+                    </div>
+                `;
+                document.getElementById('addNewNoteBtnBar').style.display = 'none';
+            }
+        }
+        window.loadNotesForCollection = loadNotesForCollection;
+        window.renderCollections = renderCollections;
+    </script>
+    <script>
+        // Toggle left side panel
+        const openPanelBtn = document.getElementById('openPanelBtn');
+        const sidePanel = document.getElementById('sidePanel');
+        const mainContent = document.getElementById('mainContent');
+        const rightHeaderBtn = document.getElementById('rightHeaderBtn');
+        const settingsPanel = document.getElementById('settingsPanel');
+
+        function adjustMainContentMargin() {
+            let left = sidePanel.classList.contains('active') ? 260 : 0;
+            let right = settingsPanel.classList.contains('active') ? 260 : 0;
+            mainContent.style.marginLeft = left + 'px';
+            mainContent.style.marginRight = right + 'px';
+        }
+
+        openPanelBtn && openPanelBtn.addEventListener('click', () => {
+            // If right panel is open, close it
+            if (settingsPanel.classList.contains('active')) {
+                settingsPanel.classList.remove('active');
+            }
+            // Toggle left panel
+            sidePanel.classList.toggle('active');
+            adjustMainContentMargin();
+        });
+        rightHeaderBtn && rightHeaderBtn.addEventListener('click', () => {
+            // If left panel is open, close it
+            if (sidePanel.classList.contains('active')) {
+                sidePanel.classList.remove('active');
+            }
+            // Toggle right panel
+            settingsPanel.classList.toggle('active');
+            adjustMainContentMargin();
+        });
+    </script>
+    <script>
+    document.addEventListener('DOMContentLoaded', function() {
+        // Add note modal logic
+        const addNoteModalOverlay = document.getElementById('addNoteModalOverlay');
+        const addNoteModal = document.getElementById('addNoteModal');
+        const noteTitleInput = document.getElementById('noteTitleInput');
+        const noteDescriptionInput = document.getElementById('noteDescriptionInput');
+        const noDescriptionCheckbox = document.getElementById('noDescriptionCheckbox');
+        const confirmAddNoteBtn = document.getElementById('confirmAddNoteBtn');
+        const cancelAddNoteBtn = document.getElementById('cancelAddNoteBtn');
+
+        function closeAddNoteModal() {
+            addNoteModalOverlay.classList.remove('active');
+            noteTitleInput.value = '';
+            noteDescriptionInput.value = '';
+            noDescriptionCheckbox.checked = false;
+            noteDescriptionInput.style.display = '';
+        }
+
+        noDescriptionCheckbox.onchange = () => {
+            noteDescriptionInput.style.display = noDescriptionCheckbox.checked ? 'none' : '';
+        };
+
+        addNoteModalOverlay.addEventListener('mousedown', (e) => {
+            if (e.target === addNoteModalOverlay) closeAddNoteModal();
+        });
+
+        addNoteModal.addEventListener('keydown', (e) => {
+            if (e.key === 'Escape') closeAddNoteModal();
+        });
+
+        noteTitleInput.addEventListener('keydown', (e) => {
+            if (e.key === 'Enter') {
+                e.preventDefault();
+                confirmAddNoteBtn.click();
+            }
+        });
+
+        // Delegate Add Note button click (since it may be dynamically created)
+        document.body.addEventListener('click', function(e) {
+            if (e.target && e.target.id === 'mainAddNoteBtn') {
+                addNoteModalOverlay.classList.add('active');
+                noteTitleInput.value = '';
+                noteDescriptionInput.value = '';
+                noDescriptionCheckbox.checked = false;
+                noteDescriptionInput.style.display = '';
+                setTimeout(() => noteTitleInput.focus(), 100);
+            }
+        });
+
+        cancelAddNoteBtn.onclick = closeAddNoteModal;
+
+        // Helper to get selected collection ID
+        function getSelectedCollectionId() {
+            const selected = document.querySelector('.collection-item.selected');
+            return selected ? selected.getAttribute('data-id') : null;
+        }
+
+        // Add note to Firestore
+        confirmAddNoteBtn.onclick = async () => {
+            const title = noteTitleInput.value.trim();
+            const description = noteDescriptionInput.value.trim();
+            const noDesc = noDescriptionCheckbox.checked;
+            if (!title || !window.currentUserId) return;
+            const collectionId = getSelectedCollectionId();
+            if (!collectionId) return;
+            // Generate unique note ID
+            const noteId = (window.crypto && window.crypto.randomUUID) ? window.crypto.randomUUID() : Math.random().toString(36).slice(2);
+            // Prepare update object
+            const updateObj = {};
+            updateObj[`noteTitles.${noteId}`] = title;
+            updateObj[`noteDescription.${noteId}`] = noDesc ? '' : description;
+            const now = new Date();
+            updateObj[`noteCreated.${noteId}`] = now;
+            updateObj[`noteUpdated.${noteId}`] = now;
+            // Update Firestore
+            const colDocRef = window.db ? window.db : null;
+            const db = window.db || (window.firebase && window.firebase.firestore && window.firebase.firestore());
+            // Use Firestore modular API
+            try {
+                const { getFirestore, doc, updateDoc } = await import('https://www.gstatic.com/firebasejs/11.9.1/firebase-firestore.js');
+                const db = getFirestore();
+                const colRef = doc(db, 'ubnotesusercollections', collectionId);
+                await updateDoc(colRef, updateObj);
+                closeAddNoteModal();
+
+                // When adding a note to a potentially empty collection, enable the select button immediately.
+                const selectNoteBtn = document.getElementById('addNoteBtnBarSelect');
+                if (selectNoteBtn) selectNoteBtn.disabled = false;
+
+                // Optimistically add the new note to the DOM
+                const notesContent = document.getElementById('notesContent');
+                if (notesContent) {
+                    let grid = notesContent.querySelector('.notes-grid');
+                    const noteCard = (noDesc ?
+                        `<div class="note-card title-only" data-note-id="${noteId}"><div class="note-title">${title}</div></div>` :
+                        `<div class="note-card" data-note-id="${noteId}"><div class="note-title">${title}</div><p class="note-description">${description}</p></div>`
+                    );
+                    if (grid) {
+                        grid.insertAdjacentHTML('afterbegin', noteCard);
+                    } else {
+                        notesContent.innerHTML = `<div class="notes-grid">${noteCard}</div>`;
+                    }
+                }
+                // After a short delay, sync with Firestore
+                setTimeout(() => {
+                    if (typeof loadNotesForCollection === 'function') {
+                        loadNotesForCollection(collectionId);
+                    }
+                }, 1000);
+            } catch (err) {
+                alert('Failed to add note: ' + err.message);
+            }
+        };
+
+        // In the DOMContentLoaded script, add event listener for the Add new note button in the bar
+        document.getElementById('addNoteBtnBarAdd').onclick = function() {
+            // Open the add note modal
+            const addNoteModalOverlay = document.getElementById('addNoteModalOverlay');
+            const noteTitleInput = document.getElementById('noteTitleInput');
+            const noteDescriptionInput = document.getElementById('noteDescriptionInput');
+            const noDescriptionCheckbox = document.getElementById('noDescriptionCheckbox');
+            addNoteModalOverlay.classList.add('active');
+            noteTitleInput.value = '';
+            noteDescriptionInput.value = '';
+            noDescriptionCheckbox.checked = false;
+            noteDescriptionInput.style.display = '';
+            setTimeout(() => noteTitleInput.focus(), 100);
+        };
+    });
+    </script>
+    <script>
+    document.addEventListener('DOMContentLoaded', function() {
+        // Add selection mode logic
+        let selectionMode = false;
+        window.selectionMode = selectionMode; // Make it globally accessible
+        
+        const selectBtn = document.getElementById('addNoteBtnBarSelect');
+        const deleteBtn = document.getElementById('addNoteBtnBarDelete');
+        deleteBtn.disabled = true;
+        const mainContent = document.getElementById('mainContent');
+        const sidePanel = document.getElementById('sidePanel');
+        const settingsPanel = document.getElementById('settingsPanel');
+
+        function setSelectionModeActive(active) {
+            selectionMode = active;
+            window.selectionMode = selectionMode; // Update global reference
+            if (selectionMode) {
+                showNoteCheckboxes();
+                selectBtn.innerHTML = '<i class="fas fa-times"></i> <span>Cancel</span>';
+                selectBtn.classList.add('cancel-select');
+                deleteBtn.disabled = false;
+                // Disable clicks on sidebar and settings panel
+                sidePanel.style.pointerEvents = 'none';
+                settingsPanel.style.pointerEvents = 'none';
+                // Listen for clicks outside mainContent to exit selection
+                document.addEventListener('mousedown', handleOutsideClick, true);
+            } else {
+                hideNoteCheckboxes();
+                selectBtn.innerHTML = '<i class="fas fa-check-square"></i> <span>Select note</span>';
+                selectBtn.classList.remove('cancel-select');
+                deleteBtn.disabled = true;
+                // Enable clicks on sidebar and settings panel
+                sidePanel.style.pointerEvents = '';
+                settingsPanel.style.pointerEvents = '';
+                document.removeEventListener('mousedown', handleOutsideClick, true);
+            }
+        }
+        selectBtn.onclick = function() {
+            setSelectionModeActive(!selectionMode);
+        };
+        function handleOutsideClick(e) {
+            const deleteModal = document.getElementById('deleteModal');
+            if (!mainContent.contains(e.target) && (!deleteModal || !deleteModal.contains(e.target))) {
+                setSelectionModeActive(false);
+            }
+        }
+        function showNoteCheckboxes() {
+            console.log('showNoteCheckboxes called');
+            const cards = document.querySelectorAll('.note-card');
+            console.log('Found cards:', cards.length);
+            
+            cards.forEach((card, index) => {
+                console.log(`Card ${index}:`, card);
+                if (!card.querySelector('.note-select-checkbox')) {
+                    const checkbox = document.createElement('input');
+                    checkbox.type = 'checkbox';
+                    checkbox.className = 'note-select-checkbox';
+                    card.insertBefore(checkbox, card.firstChild);
+                    console.log(`Added checkbox to card ${index}`);
+                } else {
+                    console.log(`Card ${index} already has checkbox`);
+                }
+            });
+            
+            // Verify checkboxes exist after creation
+            const allCheckboxes = document.querySelectorAll('.note-select-checkbox');
+            console.log('Total checkboxes after creation:', allCheckboxes.length);
+        }
+        function hideNoteCheckboxes() {
+            const checkboxes = document.querySelectorAll('.note-select-checkbox');
+            console.log('Removing checkboxes:', checkboxes.length);
+            checkboxes.forEach(cb => cb.remove());
+        }
+        // When notes are reloaded, if in selection mode, re-add checkboxes
+        const origLoadNotesForCollection = window.loadNotesForCollection;
+        window.loadNotesForCollection = async function(...args) {
+            await origLoadNotesForCollection.apply(this, args);
+            if (window.selectionMode) {
+                showNoteCheckboxes();
+                // After reloading, check if there are any notes. If not, disable selection mode.
+                const noteCards = document.querySelectorAll('.note-card');
+                if (noteCards.length === 0) {
+                    setSelectionModeActive(false);
+                }
+            }
+        };
+        // Add delete button and modal logic
+        document.getElementById('addNoteBtnBarDelete').onclick = function() {
+            const deleteBtn = document.getElementById('addNoteBtnBarDelete');
+            if (deleteBtn.disabled) return;
+
+            const anyChecked = document.querySelector('.note-select-checkbox:checked');
+            if (!anyChecked) {
+                alert("Please select at least one note to delete.");
+                return;
+            }
+            document.getElementById('deleteModalOverlay').classList.add('active');
+        };
+        document.getElementById('cancelDeleteNotesBtn').onclick = function() {
+            document.getElementById('deleteModalOverlay').classList.remove('active');
+        };
+        document.getElementById('confirmDeleteNotesBtn').onclick = async function() {
+            const checkedCheckboxes = document.querySelectorAll('.note-select-checkbox:checked');
+            if (checkedCheckboxes.length === 0) {
+                document.getElementById('deleteModalOverlay').classList.remove('active');
+                return;
+            }
+            
+            const noteCards = Array.from(checkedCheckboxes).map(cb => cb.closest('.note-card'));
+            const selectedNoteIds = noteCards.map(card => card.getAttribute('data-note-id')).filter(Boolean);
+            const collectionId = (document.querySelector('.collection-item.selected') || {}).getAttribute('data-id');
+
+            if (!collectionId || selectedNoteIds.length === 0) {
+                alert('Could not determine which notes to delete. Please try again.');
+                document.getElementById('deleteModalOverlay').classList.remove('active');
+                return;
+            }
+
+            try {
+                const { getFirestore, doc, updateDoc, deleteField } = await import('https://www.gstatic.com/firebasejs/11.9.1/firebase-firestore.js');
+                const db = getFirestore();
+                const colRef = doc(db, 'ubnotesusercollections', collectionId);
+                const delField = deleteField();
+                const updateObj = {};
+                selectedNoteIds.forEach(noteId => {
+                    updateObj[`noteTitles.${noteId}`] = delField;
+                    updateObj[`noteDescription.${noteId}`] = delField;
+                    updateObj[`noteCreated.${noteId}`] = delField;
+                    updateObj[`noteUpdated.${noteId}`] = delField;
+                });
+
+                await updateDoc(colRef, updateObj);
+                
+                // Remove from UI immediately
+                noteCards.forEach(card => card.remove());
+                
+                document.getElementById('deleteModalOverlay').classList.remove('active');
+                setSelectionModeActive(false);
+
+                // After deleting, check if any notes are left.
+                const remainingNoteCards = document.querySelectorAll('.note-card');
+                if (remainingNoteCards.length === 0) {
+                    const selectNoteBtn = document.getElementById('addNoteBtnBarSelect');
+                    if (selectNoteBtn) selectNoteBtn.disabled = true;
+
+                    // Display the 'empty collection' message.
+                    const notesContent = document.getElementById('notesContent');
+                    if (notesContent) {
+                        notesContent.innerHTML = `
+                            <div style="text-align:center; margin-top: 80px;">
+                                <h2 style="font-size:1.5rem; color:#667eea; font-weight:700; margin-bottom:12px;">This collection has no notes yet.</h2>
+                                <p style="font-size:1.08rem; color:#555; margin-bottom:24px;">Add a note with a title to get started.</p>
+                                <button id='mainAddNoteBtn' style="background: linear-gradient(135deg, #667eea 0%, #764ba2 100%); color: #fff; border: none; border-radius: 8px; padding: 12px 32px; font-size: 1.1rem; font-weight: 600; cursor: pointer; box-shadow: 0 2px 8px rgba(102, 126, 234, 0.10);">Add Note</button>
+                            </div>
+                        `;
+                    }
+                }
+                
+            } catch (err) {
+                console.error('Delete error:', err);
+                alert('Failed to delete notes: ' + err.message);
+            }
+        };
+    });
+    </script>
+    <script>
+        // Collection menu functions
+        function openCollectionMenu(collectionId, collectionName) {
+            const overlay = document.getElementById('collectionMenuOverlay');
+            const header = document.getElementById('collectionMenuHeader');
+            const menu = document.getElementById('collectionMenu');
+            
+            header.textContent = collectionName;
+            overlay.classList.add('active');
+            menu.focus();
+            
+            // Store collection ID for menu actions
+            overlay.setAttribute('data-collection-id', collectionId);
+            overlay.setAttribute('data-collection-name', collectionName);
+        }
+
+        function closeCollectionMenu() {
+            document.getElementById('collectionMenuOverlay').classList.remove('active');
+        }
+
+        // Add event listeners for menu options
+        document.getElementById('renameCollectionBtn').onclick = function() {
+            const overlay = document.getElementById('collectionMenuOverlay');
+            const collectionId = overlay.getAttribute('data-collection-id');
+            const collectionName = overlay.getAttribute('data-collection-name');
+            closeCollectionMenu();
+            
+            // Open the rename modal
+            const renameModalOverlay = document.getElementById('renameColModalOverlay');
+            const renameInput = document.getElementById('renameCollectionName');
+            const renameModal = document.getElementById('renameColModal');
+
+            renameInput.value = collectionName;
+            renameModal.setAttribute('data-collection-id', collectionId);
+            renameModalOverlay.classList.add('active');
+            setTimeout(() => renameInput.select(), 100);
+        };
+
+        document.getElementById('deleteCollectionBtn').onclick = function() {
+            const overlay = document.getElementById('collectionMenuOverlay');
+            const collectionId = overlay.getAttribute('data-collection-id');
+            const collectionName = overlay.getAttribute('data-collection-name');
+            closeCollectionMenu();
+            
+            // Open the delete confirmation modal
+            const deleteModalOverlay = document.getElementById('deleteCollectionModalOverlay');
+            const deleteModal = document.getElementById('deleteCollectionModal');
+            const warningText = document.getElementById('deleteCollectionWarning');
+
+            warningText.innerHTML = `Delete "${collectionName}"?`;
+            deleteModal.setAttribute('data-collection-id', collectionId);
+            deleteModalOverlay.classList.add('active');
+        };
+
+        // Close menu when clicking outside or pressing Escape
+        document.getElementById('collectionMenuOverlay').addEventListener('mousedown', function(e) {
+            if (e.target === this) closeCollectionMenu();
+        });
+
+        document.getElementById('collectionMenu').addEventListener('keydown', function(e) {
+            if (e.key === 'Escape') closeCollectionMenu();
+        });
+    </script>
+    <script>
+    document.addEventListener('DOMContentLoaded', function() {
+        const renameModalOverlay = document.getElementById('renameColModalOverlay');
+        if (!renameModalOverlay) return;
+
+        const renameColModal = document.getElementById('renameColModal');
+        const confirmRenameColBtn = document.getElementById('confirmRenameColBtn');
+        const cancelRenameColBtn = document.getElementById('cancelRenameColBtn');
+        const renameCollectionNameInput = document.getElementById('renameCollectionName');
+
+        function closeRenameColModal() {
+            renameModalOverlay.classList.remove('active');
+        }
+
+        cancelRenameColBtn.onclick = closeRenameColModal;
+        renameModalOverlay.addEventListener('mousedown', (e) => {
+            if (e.target === renameModalOverlay) closeRenameColModal();
+        });
+        renameColModal.addEventListener('keydown', (e) => {
+            if (e.key === 'Escape') closeRenameColModal();
+        });
+        renameCollectionNameInput.addEventListener('keydown', (e) => {
+            if (e.key === 'Enter') {
+                e.preventDefault();
+                confirmRenameColBtn.click();
+            }
+        });
+
+        confirmRenameColBtn.onclick = async () => {
+            const newName = renameCollectionNameInput.value.trim();
+            const collectionId = renameColModal.getAttribute('data-collection-id');
+            const originalName = document.querySelector(`.collection-item[data-id="${collectionId}"] span`).textContent;
+
+            if (!newName || !collectionId) return;
+            if (newName === originalName) {
+                 closeRenameColModal();
+                 return;
+            }
+
+            try {
+                const { getFirestore, doc, updateDoc } = await import('https://www.gstatic.com/firebasejs/11.9.1/firebase-firestore.js');
+                const db = getFirestore();
+                const colRef = doc(db, 'ubnotesusercollections', collectionId);
+                
+                await updateDoc(colRef, {
+                    collectionName: newName
+                });
+
+                closeRenameColModal();
+                
+                // Manually Update UI for instant feedback
+                const collectionListItemSpan = document.querySelector(`.collection-item[data-id="${collectionId}"] span`);
+                if (collectionListItemSpan) {
+                    collectionListItemSpan.textContent = newName;
+                }
+
+                const selectedCollectionItem = document.querySelector('.collection-item.selected');
+                if (selectedCollectionItem && selectedCollectionItem.getAttribute('data-id') === collectionId) {
+                    const headerBadge = document.querySelector('#userName .collection-header-badge');
+                    if (headerBadge) {
+                        headerBadge.textContent = newName;
+                    }
+                }
+            } catch (err) {
+                alert('Failed to rename collection: ' + err.message);
+                console.error("Rename error:", err);
+            }
+        };
+
+        // Collection Delete Logic
+        const deleteCollectionModalOverlay = document.getElementById('deleteCollectionModalOverlay');
+        if (!deleteCollectionModalOverlay) return;
+
+        const deleteCollectionModal = document.getElementById('deleteCollectionModal');
+        const confirmDeleteCollectionBtn = document.getElementById('confirmDeleteCollectionBtn');
+        const cancelDeleteCollectionBtn = document.getElementById('cancelDeleteCollectionBtn');
+
+        function closeDeleteCollectionModal() {
+            deleteCollectionModalOverlay.classList.remove('active');
+        }
+
+        cancelDeleteCollectionBtn.onclick = closeDeleteCollectionModal;
+        deleteCollectionModalOverlay.addEventListener('mousedown', (e) => {
+            if (e.target === deleteCollectionModalOverlay) closeDeleteCollectionModal();
+        });
+
+        confirmDeleteCollectionBtn.onclick = async () => {
+            const collectionId = deleteCollectionModal.getAttribute('data-collection-id');
+            if (!collectionId || !window.currentUserId) return;
+
+            // --- Optimistic UI Update ---
+            const collectionItem = document.querySelector(`.collection-item[data-id="${collectionId}"]`);
+            if (collectionItem) {
+                const wasSelected = collectionItem.classList.contains('selected');
+                collectionItem.remove(); // Remove from sidebar immediately
+
+                const remainingCollections = document.querySelectorAll('.collection-item');
+                const notesContent = document.getElementById('notesContent');
+                
+                if (remainingCollections.length === 0) {
+                    // This was the last collection, show the initial onboarding screen.
+                    notesContent.innerHTML = `
+                        <div style="text-align:center; margin-top: 80px;">
+                            <h2 style="font-size:2rem; color:#667eea; font-weight:700; margin-bottom:12px;">Welcome to UB Notes!</h2>
+                            <p style="font-size:1.1rem; color:#555; margin-bottom:24px;">Start by creating your first collection to organize your notes across devices.</p>
+                            <button id='mainAddColBtn' style="background: linear-gradient(135deg, #667eea 0%, #764ba2 100%); color: #fff; border: none; border-radius: 8px; padding: 12px 32px; font-size: 1.1rem; font-weight: 600; cursor: pointer; box-shadow: 0 2px 8px rgba(102, 126, 234, 0.10);">Create Collection</button>
+                        </div>
+                    `;
+                    document.getElementById('addNewNoteBtnBar').style.display = 'none';
+                    // The 'Create Collection' button needs its click handler re-attached.
+                    const mainAddColBtn = document.getElementById('mainAddColBtn');
+                    if (mainAddColBtn) {
+                        mainAddColBtn.onclick = () => {
+                            document.getElementById('addColModalOverlay').classList.add('active');
+                            document.getElementById('newCollectionName').value = '';
+                            setTimeout(() => document.getElementById('newCollectionName').focus(), 100);
+                        };
+                    }
+                } else if (wasSelected) {
+                    // The active collection was deleted, but others remain. Reset the main view.
+                    const userNameSpan = document.getElementById('userName');
+                    const settingsFullName = document.getElementById('settingsFullName');
+                    const firstName = settingsFullName ? settingsFullName.textContent.split(' ')[0] : 'User';
+
+                    notesContent.innerHTML = `
+                        <div style="text-align:center; margin-top: 80px;">
+                            <h2 style="font-size:2rem; color:#667eea; font-weight:700; margin-bottom:12px;">Welcome back!</h2>
+                            <p style="font-size:1.1rem; color:#555; margin-bottom:24px;">Select a collection from the left panel to view your notes.</p>
+                        </div>
+                    `;
+                    document.getElementById('addNewNoteBtnBar').style.display = 'none';
+                    userNameSpan.textContent = `Welcome, ${firstName}`;
+                }
+            }
+            
+            closeDeleteCollectionModal();
+
+            // --- Background Firestore Delete ---
+            try {
+                const { getFirestore, doc, updateDoc, deleteDoc, arrayRemove } = await import('https://www.gstatic.com/firebasejs/11.9.1/firebase-firestore.js');
+                const db = getFirestore();
+
+                const userDocRef = doc(db, 'ubnotesuser', window.currentUserId);
+                await updateDoc(userDocRef, { personalCollections: arrayRemove(collectionId) });
+
+                const colDocRef = doc(db, 'ubnotesusercollections', collectionId);
+                await deleteDoc(colDocRef);
+
+            } catch (err) {
+                alert('Failed to delete collection from the database. The UI may be out of sync. Please refresh.');
+                console.error("Delete collection error:", err);
+                // On error, re-render to show the true state
+                if (window.renderCollections) await window.renderCollections();
+            }
+        };
+    });
+    </script>
+    <div class="add-note-modal-overlay" id="addNoteModalOverlay">
+        <div class="add-note-modal" id="addNoteModal" tabindex="-1">
+            <input type="text" id="noteTitleInput" placeholder="Note title" required>
+            <div class="checkbox-row">
+                <input type="checkbox" id="noDescriptionCheckbox">
+                <label for="noDescriptionCheckbox">No description</label>
+            </div>
+            <textarea id="noteDescriptionInput" placeholder="Note description"></textarea>
+            <div class="modal-btn-row">
+                <button id="confirmAddNoteBtn">Add</button>
+                <button class="cancel" id="cancelAddNoteBtn">Cancel</button>
+            </div>
+        </div>
+    </div>
+    <div class="delete-modal-overlay" id="deleteModalOverlay">
+        <div class="delete-modal" id="deleteModal" tabindex="-1">
+            <div style="font-size:1.15rem; font-weight:600; color:#c33; margin-bottom:12px;">Delete selected notes?</div>
+            <div style="color:#555; margin-bottom:10px;">Are you sure you want to delete the selected notes? This action cannot be undone.</div>
+            <div class="modal-btn-row">
+                <button id="confirmDeleteNotesBtn">Delete</button>
+                <button class="cancel" id="cancelDeleteNotesBtn">Cancel</button>
+            </div>
+        </div>
+    </div>
+    <!-- Rename Collection Modal -->
+    <div class="add-col-modal-overlay" id="renameColModalOverlay">
+        <div class="add-col-modal" id="renameColModal" tabindex="-1">
+            <h3 style="text-align: center; margin-bottom: 16px; color: #333;">Rename Collection</h3>
+            <input type="text" id="renameCollectionName" placeholder="New collection name">
+            <div class="modal-btn-row">
+                <button id="confirmRenameColBtn">Rename</button>
+                <button class="cancel" id="cancelRenameColBtn">Cancel</button>
+            </div>
+        </div>
+    </div>
+    <!-- Delete Collection Confirmation Modal -->
+    <div class="delete-modal-overlay" id="deleteCollectionModalOverlay">
+        <div class="delete-modal" id="deleteCollectionModal" tabindex="-1">
+            <div id="deleteCollectionWarning" style="font-size:1.15rem; font-weight:600; color:#c33; margin-bottom:12px;">Delete Collection?</div>
+            <div style="color:#555; margin-bottom:10px;">Are you sure you want to delete this collection and all of its notes? This action cannot be undone.</div>
+            <div class="modal-btn-row">
+                <button id="confirmDeleteCollectionBtn">Delete</button>
+                <button class="cancel" id="cancelDeleteCollectionBtn">Cancel</button>
+            </div>
+        </div>
+    </div>
+  </body>
+</html>
