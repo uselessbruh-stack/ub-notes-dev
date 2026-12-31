@@ -2,6 +2,8 @@
 
 A modern, cross-device note-taking application built with Electron and Firebase, featuring comprehensive notes management, collections organization, and seamless real-time synchronization across all your devices.
 
+![UB Notes preview](./preview.png)
+
 ## ✨ Features
 
 ### 🔐 Professional Authentication System
